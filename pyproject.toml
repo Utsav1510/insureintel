@@ -1,0 +1,7 @@
+[project]
+name = "insureintel-ai"
+version = "0.1.0"
+description = "Deployable insurance and finance RAG assistant with document Q&A, claims analytics, source citations, and risk insights."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
