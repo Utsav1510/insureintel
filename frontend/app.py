@@ -1,4 +1,7 @@
 import streamlit as st
+import requests
+
+BACKEND_URL = "http://127.0.0.1:8000"
 
 st.set_page_config(
     page_title="InsureIntel AI",
@@ -15,6 +18,20 @@ st.write(
     through source-grounded answers, claims analytics, and risk insights.
     """
 )
+
+st.divider()
+
+st.header("System Status")
+
+try:
+    response = requests.get(f"{BACKEND_URL}/", timeout=3)
+    if response.status_code == 200:
+        backend_data = response.json()
+        st.success(f"Backend connected: {backend_data['message']}")
+    else:
+        st.warning("Backend responded, but returned an unexpected status.")
+except requests.exceptions.RequestException:
+    st.error("Backend is not connected. Start FastAPI on port 8000.")
 
 st.divider()
 
