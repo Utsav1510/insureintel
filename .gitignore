@@ -219,3 +219,6 @@ __marimo__/
 
 # Skip the pdfs
 data/raw/
+
+#ChromaDB VectorDB
+vectorstore/
