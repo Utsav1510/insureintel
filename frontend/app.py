@@ -43,18 +43,42 @@ with left_col:
 
     user_question = st.text_input(
         "Ask a question",
-        placeholder="Example: What exclusions apply to accidental damage?",
+        placeholder="Example: What is this document about?",
     )
 
-    if user_question:
-        st.warning("RAG pipeline will be connected in a later version.")
+    if st.button("Ask InsureIntel AI"):
+        if not user_question.strip():
+            st.warning("Please enter a question first.")
+        else:
+            try:
+                with st.spinner("Thinking..."):
+                    response = requests.post(
+                        f"{BACKEND_URL}/ask",
+                        json={"question": user_question},
+                        timeout=120,
+                    )
 
-with right_col:
-    st.header("Claims Analytics")
-    st.info("Explore Kaggle insurance claims data and risk indicators.")
+                if response.status_code == 200:
+                    result = response.json()
 
-    st.metric("Documents indexed", "Coming soon")
-    st.metric("Claims analysed", "Coming soon")
+                    st.subheader("Answer")
+                    st.write(result["answer"])
+
+                    st.subheader("Sources")
+                    for source in result["sources"]:
+                        st.markdown(
+                            f"""
+                            - **File:** `{source["source_file"]}`
+                            - **Page:** `{source["page_number"]}`
+                            - **Chunk:** `{source["chunk_index"]}`
+                            """
+                        )
+                else:
+                    st.error("The backend returned an error while answering.")
+
+            except requests.exceptions.RequestException:
+                st.error("Could not connect to the backend. Make sure FastAPI is running.")
+
 
 st.divider()
 
