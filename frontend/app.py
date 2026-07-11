@@ -65,20 +65,24 @@ with left_col:
                     st.write(result["answer"])
 
                     st.subheader("Sources")
-                    for source in result["sources"]:
-                        st.markdown(
-                            f"""
-                            - **File:** `{source["source_file"]}`
-                            - **Page:** `{source["page_number"]}`
-                            - **Chunk:** `{source["chunk_index"]}`
-                            """
-                        )
+
+                    for index, source in enumerate(result["sources"], start=1):
+                        with st.expander(f"Source {index}: {source['source_file']}"):
+                            st.markdown(f"**File:** `{source['source_file']}`")
+                            st.markdown(f"**Page:** `{source['page_number']}`")
+                            st.markdown(f"**Chunk:** `{source['chunk_index']}`")
                 else:
                     st.error("The backend returned an error while answering.")
 
             except requests.exceptions.RequestException:
                 st.error("Could not connect to the backend. Make sure FastAPI is running.")
 
+with right_col:
+    st.header("Claims Analytics")
+    st.info("Explore Kaggle insurance claims data and risk indicators.")
+
+    st.metric("Documents indexed", "Coming soon")
+    st.metric("Claims analysed", "Coming soon")
 
 st.divider()
 
