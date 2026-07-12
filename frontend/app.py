@@ -1,5 +1,5 @@
-import streamlit as st
 import requests
+import streamlit as st
 
 BACKEND_URL = "http://127.0.0.1:8000"
 
@@ -25,11 +25,13 @@ st.header("System Status")
 
 try:
     response = requests.get(f"{BACKEND_URL}/", timeout=3)
+
     if response.status_code == 200:
         backend_data = response.json()
         st.success(f"Backend connected: {backend_data['message']}")
     else:
         st.warning("Backend responded, but returned an unexpected status.")
+
 except requests.exceptions.RequestException:
     st.error("Backend is not connected. Start FastAPI on port 8000.")
 
@@ -46,7 +48,9 @@ with left_col:
         placeholder="Example: What is this document about?",
     )
 
-    if st.button("Ask InsureIntel AI"):
+    ask_button = st.button("Ask InsureIntel AI")
+
+    if ask_button:
         if not user_question.strip():
             st.warning("Please enter a question first.")
         else:
@@ -61,21 +65,51 @@ with left_col:
                 if response.status_code == 200:
                     result = response.json()
 
-                    st.subheader("Answer")
-                    st.write(result["answer"])
+                    with st.container(border=True):
+                        st.markdown("### InsureIntel AI Response")
+                        st.write(result.get("answer", "No answer returned."))
+
+                    with st.container(border=True):
+                        st.markdown("### Important note")
+                        st.info(
+                            "This response is based only on the indexed document. "
+                            "It is not legal, financial, or claim approval advice."
+                        )
+
+                    with st.container(border=True):
+                        st.markdown("### Suggested next steps")
+                        st.write(
+                            """
+                            - Review the cited source sections.
+                            - Check the original policy wording before making a decision.
+                            - Escalate unclear or high-risk cases to a human reviewer.
+                            """
+                        )
 
                     st.subheader("Sources")
 
-                    for index, source in enumerate(result["sources"], start=1):
-                        with st.expander(f"Source {index}: {source['source_file']}"):
-                            st.markdown(f"**File:** `{source['source_file']}`")
-                            st.markdown(f"**Page:** `{source['page_number']}`")
-                            st.markdown(f"**Chunk:** `{source['chunk_index']}`")
+                    sources = result.get("sources", [])
+
+                    if sources:
+                        for index, source in enumerate(sources, start=1):
+                            source_file = source.get("source_file", "Unknown file")
+                            page_number = source.get("page_number", "Unknown page")
+                            chunk_index = source.get("chunk_index", "Unknown chunk")
+
+                            with st.expander(f"Source {index}: {source_file}"):
+                                st.markdown(f"**File:** `{source_file}`")
+                                st.markdown(f"**Page:** `{page_number}`")
+                                st.markdown(f"**Chunk:** `{chunk_index}`")
+                    else:
+                        st.info("No sources returned.")
+
                 else:
                     st.error("The backend returned an error while answering.")
 
             except requests.exceptions.RequestException:
-                st.error("Could not connect to the backend. Make sure FastAPI is running.")
+                st.error(
+                    "Could not connect to the backend. Make sure FastAPI is running."
+                )
 
 with right_col:
     st.header("Claims Analytics")
