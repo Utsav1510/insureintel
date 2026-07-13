@@ -1,5 +1,13 @@
 import requests
 import streamlit as st
+from pathlib import Path
+
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.append(str(PROJECT_ROOT))
+from backend.app.rag.index_documents import index_pdf_document
 
 BACKEND_URL = "http://127.0.0.1:8000"
 
@@ -119,22 +127,33 @@ with left_col:
                 )
 
 with right_col:
-    st.header("Claims Analytics")
-    st.info("Explore Kaggle insurance claims data and risk indicators.")
+    st.header("Document Upload")
+    st.info("Upload an insurance or finance PDF and index it for RAG question answering.")
 
-    st.metric("Documents indexed", "Coming soon")
-    st.metric("Claims analysed", "Coming soon")
+    uploaded_file = st.file_uploader(
+        "Upload a PDF document",
+        type=["pdf"],
+    )
 
-st.divider()
+    if uploaded_file is not None:
+        documents_dir = Path("data/raw/documents")
+        documents_dir.mkdir(parents=True, exist_ok=True)
 
-st.header("Future creative features")
-st.write(
-    """
-    Planned features:
-    - Voice input
-    - Text-to-speech answers
-    - Accessibility mode
-    - Policy answer cards
-    - CopilotKit agentic UI
-    """
-)
+        file_path = documents_dir / uploaded_file.name
+
+        with open(file_path, "wb") as file:
+            file.write(uploaded_file.getbuffer())
+
+        st.success(f"Uploaded `{uploaded_file.name}` successfully.")
+
+        if st.button("Index uploaded document"):
+            try:
+                with st.spinner("Indexing document..."):
+                    result = index_pdf_document(str(file_path))
+
+                st.success("Document indexed successfully.")
+                st.metric("Pages loaded", result["pages_loaded"])
+                st.metric("Chunks created", result["chunks_created"])
+
+            except Exception as error:
+                st.error(f"Failed to index document: {error}")
