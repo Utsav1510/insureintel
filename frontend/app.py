@@ -47,6 +47,10 @@ with left_col:
         "Ask a question",
         placeholder="Example: What is this document about?",
     )
+    simple_mode = st.checkbox(
+        "Explain in simple customer-friendly language",
+        value=True,
+    )
 
     ask_button = st.button("Ask InsureIntel AI")
 
@@ -58,7 +62,10 @@ with left_col:
                 with st.spinner("Thinking..."):
                     response = requests.post(
                         f"{BACKEND_URL}/ask",
-                        json={"question": user_question},
+                        json={
+                            "question": user_question,
+                            "simple_mode": simple_mode,
+                        },
                         timeout=120,
                     )
 

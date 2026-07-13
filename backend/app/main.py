@@ -13,6 +13,7 @@ app = FastAPI(
 
 class QuestionRequest(BaseModel):
     question: str
+    simple_mode: bool = False
 
 
 @app.get("/")
@@ -26,5 +27,8 @@ def health_check():
 
 @app.post("/ask")
 def ask_question(request: QuestionRequest):
-    result = answer_question(request.question)
+    result = answer_question(
+        question=request.question,
+        simple_mode=request.simple_mode,
+    )
     return result
