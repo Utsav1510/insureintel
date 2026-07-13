@@ -17,5 +17,6 @@ dependencies = [
     "requests>=2.34.2",
     "sentence-transformers>=5.6.0",
     "streamlit>=1.59.0",
+    "torchvision>=0.28.0",
     "uvicorn>=0.50.2",
 ]
