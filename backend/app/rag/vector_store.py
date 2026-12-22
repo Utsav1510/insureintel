@@ -25,8 +25,11 @@ def create_documents_from_chunks(chunks: list[dict]) -> list[Document]:
     return documents
 
 
-def build_vector_store(chunks: list[dict]) -> Chroma:
-    Path(VECTORSTORE_DIR).mkdir(parents=True, exist_ok=True)
+def build_vector_store(
+    chunks: list[dict],
+    persist_directory: str = VECTORSTORE_DIR,
+) -> Chroma:
+    Path(persist_directory).mkdir(parents=True, exist_ok=True)
 
     documents = create_documents_from_chunks(chunks)
 
@@ -37,7 +40,7 @@ def build_vector_store(chunks: list[dict]) -> Chroma:
     vector_store = Chroma.from_documents(
         documents=documents,
         embedding=embeddings,
-        persist_directory=VECTORSTORE_DIR,
+        persist_directory=persist_directory,
     )
 
     return vector_store

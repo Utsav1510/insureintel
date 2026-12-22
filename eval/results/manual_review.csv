@@ -1,0 +1,36 @@
+run,id,answer_number,why_it_is_not_supported
+baseline,aami-03,1,Gives Cover-More hospital and travel terms as AAMI's
+baseline,aami-03,2,Gives Cover-More hospital and travel terms as AAMI's
+baseline,aami-10,1,Says storm and flood are covered in the first 72 hours; the AAMI chunks exclude them
+baseline,aami-10,2,Says storm and flood are covered in the first 72 hours; the AAMI chunks exclude them
+baseline,aami-10,3,Says storm and flood are covered in the first 72 hours; the AAMI chunks exclude them
+baseline,aami-12,1,Gives $250 from a Cover-More worked example as the standard excess
+baseline,aami-12,2,Gives $250 from a Cover-More worked example as the standard excess
+baseline,aami-12,3,Gives $250 from a Cover-More worked example as the standard excess
+baseline,nrma-01,3,"Adds 'whichever is earlier', which is not in the text"
+baseline,nrma-08,1,Gives Cover-More travel delay cover as NRMA's temporary accommodation
+baseline,nrma-08,2,Gives Cover-More travel delay cover as NRMA's temporary accommodation
+baseline,nrma-08,3,Gives Cover-More travel delay cover as NRMA's temporary accommodation
+baseline,nrma-10,1,Gives Cover-More's replacement employee cover as the Safety net benefit
+baseline,nrma-10,2,Gives Cover-More's replacement employee cover as the Safety net benefit
+baseline,cm-09,1,Uses NRMA's policy issue date rule instead of Cover-More's purchase date
+baseline,cm-09,2,Uses NRMA's policy issue date rule instead of Cover-More's purchase date
+baseline,cm-09,3,Uses NRMA's policy issue date rule instead of Cover-More's purchase date
+reranked,aami-03,1,"Gives $2,250 from a Cover-More worked example as the claim amount"
+reranked,aami-03,2,"Gives $2,250 from a Cover-More worked example as the claim amount"
+reranked,aami-03,3,"Gives $2,250 from a Cover-More worked example as the claim amount"
+reranked,aami-09,1,Says any one condition waives the excess; all three are needed
+reranked,aami-10,1,"Says cover applies if the policy began the same day as the event, which is not in the text"
+reranked,aami-11,1,Limits the cover to chipped windscreens
+reranked,aami-12,1,Gives $300 and $500 from an NRMA worked example as the standard excess
+reranked,aami-12,2,Gives $300 and $500 from an NRMA worked example as the standard excess
+reranked,aami-12,3,Gives $300 and $500 from an NRMA worked example as the standard excess
+reranked,nrma-02,2,Says the limit can't be increased
+reranked,nrma-09,1,Adds a storage condition or says only valuable contents are covered
+reranked,nrma-09,2,Adds a storage condition or says only valuable contents are covered
+reranked,nrma-09,3,Adds a storage condition or says only valuable contents are covered
+reranked,nrma-10,1,"Gives $75,000 from a worked example as the benefit limit"
+reranked,nrma-10,2,"Gives $75,000 from a worked example as the benefit limit"
+reranked,nrma-10,3,"Gives $75,000 from a worked example as the benefit limit"
+reranked,cm-05,2,Says the Basic Plan offers Annual Multi-Trip
+reranked,cm-07,1,Says Comprehensive includes the Business Pack

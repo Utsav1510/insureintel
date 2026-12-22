@@ -59,6 +59,17 @@ Answer:
 def answer_question(question: str, simple_mode: bool = False) -> dict:
     chunks = retrieve_relevant_chunks(question)
 
+    return generate_answer(question, chunks, simple_mode)
+
+
+def generate_answer(
+    question: str,
+    chunks: list[dict],
+    simple_mode: bool = False,
+) -> dict:
+    """
+    Answer a question from chunks that have already been retrieved.
+    """
     if not chunks:
         return {
             "answer": "I could not find relevant information in the indexed documents.",

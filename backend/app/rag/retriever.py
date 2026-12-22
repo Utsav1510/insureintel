@@ -1,6 +1,9 @@
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 
+from backend.app.config import reranker_enabled
+from backend.app.rag.reranker import RERANK_CANDIDATES, rerank_chunks
+
 VECTORSTORE_DIR = "vectorstore"
 
 
@@ -15,10 +18,18 @@ def get_vector_store() -> Chroma:
     )
 
 
-def retrieve_relevant_chunks(question: str, k: int = 3) -> list[dict]:
-    vector_store = get_vector_store()
+def retrieve_relevant_chunks(
+    question: str,
+    k: int = 3,
+    vector_store: Chroma | None = None,
+) -> list[dict]:
+    if vector_store is None:
+        vector_store = get_vector_store()
 
-    results = vector_store.similarity_search(question, k=k)
+    use_reranker = reranker_enabled()
+    search_k = max(k, RERANK_CANDIDATES) if use_reranker else k
+
+    results = vector_store.similarity_search(question, k=search_k)
 
     chunks = []
 
@@ -31,5 +42,8 @@ def retrieve_relevant_chunks(question: str, k: int = 3) -> list[dict]:
                 "chunk_index": doc.metadata.get("chunk_index"),
             }
         )
+
+    if use_reranker:
+        return rerank_chunks(question, chunks, k)
 
     return chunks

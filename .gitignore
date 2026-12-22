@@ -222,3 +222,27 @@ data/raw/
 
 #ChromaDB VectorDB
 vectorstore/
+chroma/
+chroma_db/
+chroma.sqlite3
+
+# Environment files
+.env.*
+!.env.example
+
+# Model files
+models/
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+
+# The insurers' PDFs (eval/README.md says where to download them)
+eval/*.pdf
+
+# Full evaluation output, which contains text from those PDFs
+eval/debug/
+
+# macOS
+.DS_Store
