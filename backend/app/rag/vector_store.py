@@ -2,7 +2,8 @@ from pathlib import Path
 
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from langchain_huggingface import HuggingFaceEmbeddings
+
+from backend.app.rag.embeddings import get_embeddings
 
 VECTORSTORE_DIR = "vectorstore"
 
@@ -35,13 +36,9 @@ def build_vector_store(
 
     documents = create_documents_from_chunks(chunks)
 
-    embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
-    )
-
     vector_store = Chroma.from_documents(
         documents=documents,
-        embedding=embeddings,
+        embedding=get_embeddings(),
         persist_directory=persist_directory,
     )
 

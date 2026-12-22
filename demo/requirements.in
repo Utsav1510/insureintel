@@ -1,0 +1,16 @@
+# What app.py needs on Streamlit Community Cloud (Linux, Python 3.11).
+# It sits next to app.py, or the uv.lock in the main folder would be used instead.
+# The full project, with the FastAPI backend, uses pyproject.toml.
+# requirements.txt is made from this file. The command is at the top of that file.
+langchain-chroma
+langchain-core
+langchain-groq
+langchain-huggingface
+langchain-ollama
+langchain-text-splitters
+pypdf
+cryptography
+sentence-transformers
+streamlit
+# The CPU build. The normal Linux build adds several GB of GPU libraries.
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.13.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl#sha256=6746dbcbeb526eb61330b76b41ff1b4eb848951103a892eeb080dfa2b264667b

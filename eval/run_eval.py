@@ -537,6 +537,9 @@ def main() -> None:
     ):
         os.environ[name] = "true" if on else "false"
 
+    # The saved results are for the local model, whatever .env says.
+    os.environ["LLM_PROVIDER"] = "ollama"
+
     questions = load_questions(EVAL_DIR / "questions.csv")
     judge = get_judge()
 

@@ -1,5 +1,5 @@
 from backend.app.config import example_labels_enabled
-from backend.app.rag.llm import get_local_llm
+from backend.app.rag.llm import get_llm
 from backend.app.rag.retriever import retrieve_relevant_chunks
 
 
@@ -102,7 +102,7 @@ def generate_answer(
     example_rule = EXAMPLE_RULE if example_labels_enabled() else ""
     prompt = build_prompt(question, context, simple_mode, example_rule)
 
-    llm = get_local_llm()
+    llm = get_llm()
     response = llm.invoke(prompt)
 
     return {

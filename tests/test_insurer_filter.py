@@ -74,7 +74,7 @@ def ask(monkeypatch):
         invoke=lambda prompt: prompts.append(prompt) or SimpleNamespace(content="ok")
     )
     chunks = retriever.retrieve_relevant_chunks("q", vector_store=FakeStore())
-    monkeypatch.setattr(rag_pipeline, "get_local_llm", lambda: llm)
+    monkeypatch.setattr(rag_pipeline, "get_llm", lambda: llm)
     rag_pipeline.generate_answer("q", chunks)
     return prompts[0]
 

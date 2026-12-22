@@ -16,7 +16,10 @@ def load_pdf_text(file_path: str) -> list[dict]:
     if not pdf_path.exists():
         raise FileNotFoundError(f"PDF file not found: {file_path}")
 
-    reader = PdfReader(str(pdf_path))
+    return extract_pages(PdfReader(str(pdf_path)), pdf_path.name)
+
+
+def extract_pages(reader: PdfReader, source_file: str) -> list[dict]:
     pages = []
 
     for index, page in enumerate(reader.pages, start=1):
@@ -26,7 +29,7 @@ def load_pdf_text(file_path: str) -> list[dict]:
             {
                 "page_number": index,
                 "text": text.strip(),
-                "source_file": pdf_path.name,
+                "source_file": source_file,
             }
         )
 

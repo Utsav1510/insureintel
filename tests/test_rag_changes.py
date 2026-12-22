@@ -8,7 +8,7 @@ from backend.app.rag import rag_pipeline, retriever, vector_store
 def test_default_store_location_is_unchanged(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     used = {}
-    monkeypatch.setattr(vector_store, "HuggingFaceEmbeddings", lambda **kwargs: None)
+    monkeypatch.setattr(vector_store, "get_embeddings", lambda: None)
     monkeypatch.setattr(vector_store.Chroma, "from_documents", lambda **kw: used.update(kw))
 
     vector_store.build_vector_store([])
@@ -39,7 +39,7 @@ def test_answer_question_answers_from_retrieved_chunks(monkeypatch):
         invoke=lambda prompt: prompts.append(prompt) or SimpleNamespace(content="21 days.")
     )
     monkeypatch.setattr(rag_pipeline, "retrieve_relevant_chunks", lambda question: [chunk])
-    monkeypatch.setattr(rag_pipeline, "get_local_llm", lambda: llm)
+    monkeypatch.setattr(rag_pipeline, "get_llm", lambda: llm)
 
     result = rag_pipeline.answer_question("How long?", simple_mode=True)
 

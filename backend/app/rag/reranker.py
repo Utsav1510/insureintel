@@ -2,13 +2,15 @@ from functools import lru_cache
 
 from sentence_transformers import CrossEncoder
 
+from backend.app.config import MODEL_DEVICE
+
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
 RERANK_CANDIDATES = 20
 
 
 @lru_cache(maxsize=1)
 def get_reranker() -> CrossEncoder:
-    return CrossEncoder(RERANKER_MODEL)
+    return CrossEncoder(RERANKER_MODEL, device=MODEL_DEVICE)
 
 
 def rerank_chunks(question: str, chunks: list[dict], k: int) -> list[dict]:

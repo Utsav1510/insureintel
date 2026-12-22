@@ -1,7 +1,7 @@
 [project]
 name = "insureintel-ai"
 version = "0.1.0"
-description = "Deployable insurance and finance RAG assistant with document Q&A, claims analytics, source citations, and risk insights."
+description = "Ask questions about insurance and finance PDFs and check each answer against its source pages."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -9,6 +9,7 @@ dependencies = [
     "cryptography>=3.1",
     "fastapi>=0.139.0",
     "langchain-chroma>=1.1.0",
+    "langchain-groq>=1.2.1",
     "langchain-huggingface>=1.2.2",
     "langchain-ollama>=1.1.0",
     "langchain-openai>=1.3.3",

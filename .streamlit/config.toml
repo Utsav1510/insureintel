@@ -1,0 +1,14 @@
+[server]
+# Megabytes. Keep in step with MAX_UPLOAD_MB in backend/app/config.py.
+maxUploadSize = 10
+# The watcher fills the log with errors about unused parts of transformers.
+# Without it, reboot the hosted app after pushing a change.
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showErrorDetails = "none"
+# Hide the Deploy button and developer menu from visitors.
+toolbarMode = "viewer"

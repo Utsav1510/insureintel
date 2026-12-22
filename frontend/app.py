@@ -35,7 +35,7 @@ st.subheader("Insurance and finance document intelligence assistant")
 st.write(
     """
     InsureIntel AI helps users understand insurance and finance documents
-    through source-grounded answers, claims analytics, and risk insights.
+    through answers grounded in the source pages.
     """
 )
 

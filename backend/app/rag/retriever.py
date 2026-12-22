@@ -1,24 +1,21 @@
 from langchain_chroma import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_core.vectorstores import VectorStore
 
 from backend.app.config import (
     example_labels_enabled,
     insurer_filter_enabled,
     reranker_enabled,
 )
+from backend.app.rag.embeddings import get_embeddings
 from backend.app.rag.reranker import RERANK_CANDIDATES, rerank_chunks
 
 VECTORSTORE_DIR = "vectorstore"
 
 
 def get_vector_store() -> Chroma:
-    embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
-    )
-
     return Chroma(
         persist_directory=VECTORSTORE_DIR,
-        embedding_function=embeddings,
+        embedding_function=get_embeddings(),
     )
 
 
@@ -32,7 +29,7 @@ def list_insurers() -> list[str]:
 def retrieve_relevant_chunks(
     question: str,
     k: int = 3,
-    vector_store: Chroma | None = None,
+    vector_store: VectorStore | None = None,
     insurer: str | None = None,
 ) -> list[dict]:
     """
