@@ -37,6 +37,11 @@ def reviewed_faithful(run: str, summary: dict, review: list[dict]) -> str:
     return percent(faithful["count"] - rejected, faithful["total"])
 
 
+def correct_answers(repeats: list[dict], setting: str, question_id: str) -> str:
+    answers = [r for r in repeats if r["setting"] == setting and r["id"] == question_id]
+    return f"{sum(r['correct'] == 'yes' for r in answers)} of {len(answers)}"
+
+
 # The report is a list of blocks, so the PDF and markdown always match:
 # ("title" | "heading" | "text", content), ("table", header, body, widths in mm)
 # or ("page break",). Text may use <b>.
@@ -104,7 +109,7 @@ def to_markdown(blocks: list[tuple]) -> str:
 
 
 def build_report(
-    before: dict, after: dict, filtered: dict, review: list[dict]
+    before: dict, after: dict, filtered: dict, review: list[dict], repeats: list[dict]
 ) -> list[tuple]:
     def heading(content: str) -> tuple:
         return ("heading", content)
@@ -129,13 +134,15 @@ def build_report(
     return [
         ("title", "InsureIntel AI: retrieval evaluation"),
         text(
-            f"Baseline run {before['run_at'][:10]} (commit {before['git_commit']}), "
-            f"reranked run {after['run_at'][:10]} (commit {after['git_commit']}), "
-            f"filtered run {filtered['run_at'][:10]} (commit {filtered['git_commit']})."
+            "InsureIntel AI answers questions about insurance documents and shows the pages it "
+            "used. This report measures how often it finds the right page, and what improved "
+            f"it. All three runs were made on {before['run_at'][:10]}."
         ),
         heading("Result"),
         text(
-            "Adding a cross-encoder reranker put the right page in the top 3 chunks for "
+            "The app splits each document into short pieces of text, called chunks, and gives "
+            "the best 3 to a language model. Adding a reranker, a second model that re-sorts "
+            "the search results, put the right page in the top 3 chunks for "
             f"{after['summary']['retrieval']['all']['hits_at_3']} of 32 questions, up from "
             f"{before['summary']['retrieval']['all']['hits_at_3']}. The gain in the top 3 "
             "comes from questions whose answer sits in a table."
@@ -152,11 +159,20 @@ def build_report(
             "cost is slower retrieval, by about 0.15 seconds a question."
         ),
         text(
-            "Searching only the right insurer's document raised the top 3 to "
+            "The last setup also searches only the right insurer's document, which assumes the "
+            "user picks the right policy, and labels worked examples for the model. It raised "
+            "the top 3 to "
             f"{filtered['summary']['retrieval']['all']['hits_at_3']} of 32. That gain comes "
             "from normal questions. The app also said it didn't know in all "
             f"{filtered['summary']['answers']['unanswerable_handled']['count']} answers to "
             "questions the documents don't answer, up from 9. Some answers are still wrong."
+        ),
+        text(
+            "<b>What this does not show.</b> Whether answers are correct was not scored. "
+            "\"Faithful\" below means that an answer is supported by the text the model was "
+            "given, which is not the same. The answers came from Llama 3.2 3B on a laptop. "
+            "The live demo uses a different model, gpt-oss-120b, and searches one uploaded PDF "
+            "at a time, so the answer figures do not describe the demo."
         ),
         heading("How the app works"),
         text(
@@ -203,16 +219,15 @@ def build_report(
             "<b>Small supporting changes.</b> The storage and search code can now point at "
             "another database, and answering is its own function. The defaults are unchanged."
         ),
-        ("page break",),
         heading("Results"),
         text(
             "Before is the app as it was. The last column has the reranker, the insurer filter "
             "and the worked-example labels all on."
         ),
         table(
-            ["Metric", *RUN_NAMES],
+            ["Metric", *RUN_NAMES[:2], "Reranker + filter + labels"],
             [[k, old[k], new[k], best[k]] for k in old],
-            [68, 34, 34, 34],
+            [64, 34, 34, 38],
         ),
         heading("How it was measured"),
         text(
@@ -235,18 +250,22 @@ def build_report(
             "In the filtered run, each question searches only the document it was written for. "
             "That stands for a user who picks the right policy in the dropdown."
         ),
-        heading("Did aami-12 and nrma-10 improve?"),
+        heading("Two hard questions, tested again"),
         text(
-            "Each question was answered 10 more times with each change on its own. All runs "
-            "used the reranker. The table counts correct answers."
+            "Every question has a short id. Two that the reranker alone got wrong were tried "
+            "again: <b>aami-12</b> (\"What is the dollar amount of the standard excess?\", which "
+            "the AAMI document doesn't say) and <b>nrma-10</b> (\"What does the Safety net "
+            "benefit pay and who gets it?\")."
+        ),
+        text(
+            "Each was answered 10 more times with the filter, the labels, both and neither. "
+            "All runs used the reranker. The table counts correct answers."
         ),
         table(
             ["Setting", "aami-12", "nrma-10"],
             [
-                ["Reranker only", "0 of 10", "0 of 10"],
-                ["With the insurer filter", "10 of 10", "0 of 10"],
-                ["With example labels", "0 of 10", "0 of 10"],
-                ["With both", "10 of 10", "0 of 10"],
+                [setting, *(correct_answers(repeats, setting, q) for q in ("aami-12", "nrma-10"))]
+                for setting in dict.fromkeys(row["setting"] for row in repeats)
             ],
             [70, 50, 50],
         ),
@@ -277,7 +296,7 @@ def build_report(
         text(
             "<b>The first faithfulness judge was unreliable.</b> Faithfulness asks whether an "
             "answer is supported by the chunks it was given. The first version, using the "
-            "local Llama model, accepted only 13 of 32 answers known to be correct. The "
+            "local Llama model, rejected too many answers known to be correct. The "
             "prompt was rewritten, and an exact check was added that every figure in the "
             "answer appears in the source text. On answers with a known verdict, the final "
             f"version accepted {judge['correct_answers_accepted']['count']} of "
@@ -288,8 +307,8 @@ def build_report(
             f"{judge['other_policy_answers_rejected']['total']} taken from another policy."
         ),
         text(
-            "<b>The judge was still too lenient on real answers.</b> Claude read every answer "
-            "it passed and rejected the ones listed at the end of this report. That is why "
+            "<b>The judge was still too lenient on real answers.</b> Claude, an AI assistant, read every "
+            "answer it passed and rejected the ones listed at the end of this report. That is why "
             "there are two faithfulness figures. Quote the one after manual review."
         ),
         text(
@@ -329,10 +348,9 @@ def build_report(
             "labelled, and those chunks count as misses."
         ),
         text(
-            "<b>The manual review is one reader's judgement.</b> It was done by Claude, not by "
-            "an insurance expert."
+            "<b>The manual review was done by an AI.</b> Claude read the answers. No person or "
+            "insurance expert checked its judgements."
         ),
-        ("page break",),
         heading("Rank of the first correct chunk, by question"),
         text(
             "1 means the right page came first. The app uses the top 3, so a rank of 4 or more "
@@ -348,7 +366,6 @@ def build_report(
             ],
             [16, 20, 71, 21, 21, 21],
         ),
-        ("page break",),
         heading("Answers the automatic check passed but the manual review did not"),
         table(
             ["Run", "Id", "Answer", "Why it is not supported"],
@@ -369,7 +386,10 @@ def main() -> None:
     with open(RESULTS_DIR / "manual_review.csv", newline="") as file:
         review = list(csv.DictReader(file))
 
-    report = build_report(before, after, filtered, review)
+    with open(RESULTS_DIR / "repeat_runs.csv", newline="") as file:
+        repeats = list(csv.DictReader(file))
+
+    report = build_report(before, after, filtered, review, repeats)
     (RESULTS_DIR / "REPORT.md").write_text(to_markdown(report))
 
     output = RESULTS_DIR / "report.pdf"

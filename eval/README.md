@@ -7,7 +7,7 @@
 | File name used in questions | Insurer and product | Version | Pages | Source |
 |---|---|---|---|---|
 | aami_comprehensive_car_pds.pdf | AAMI Comprehensive Car Insurance PDS | For new policies from 23 Nov 2026 (prepared 25 Feb 2026) | 52 | https://www.aami.com.au/assets/documents/aami/motor/car/aami-comprehensive-car-insurance-pds.pdf (linked from aami.com.au/policy-documents/comprehensive-car-insurance) |
-| nrma_home_pds.pdf | NRMA Insurance Home Insurance PDS and Policy Booklet (Insurance Australia Limited) | NRMAHOMPDS REV2, prepared 10 Sep 2023 | 36 | https://www.nrma.com.au/documents/home/pds |
+| nrma_home_pds.pdf | NRMA Insurance Home Insurance PDS and Policy Booklet (Insurance Australia Limited) | NRMAHOMPDS REV2, prepared 10 Sep 2023 | 35 | https://www.nrma.com.au/documents/home/pds |
 | covermore_travel_pds_2025-10-15.pdf | Cover-More Travel Insurance combined FSG and PDS (insurer Zurich Australian Insurance Limited) | Effective 15 Oct 2025 | 56 | https://www.covermore.com.au/sites/cmau/files/2026-05/Cover_More_Australia_Product_Disclosure_Statement_15_October_2025.pdf |
 
 The PDFs belong to the insurers, so they are not in this repo. Download each one from its source link above and save it in `eval/` under the name below. The results were measured on exactly these files:
@@ -24,14 +24,14 @@ NRMA also publishes a Supplementary PDS (Feb 2025) that can change some terms. T
 
 ## Files
 
-- `questions.csv` / `questions.json`: id, pdf_file, type, question, expected_answer, answer_pages
+- `questions.csv`: id, pdf_file, type, question, expected_answer, answer_pages
 - Types: `lookup` (17), `table` (13, answer sits in a table), `multi_page` (2, answer spans two pages), `not_in_doc` (4, the right answer is that the PDF doesn't say)
 
 ## Page numbers
 
 `answer_pages` are 1-based PDF page numbers (page 1 = cover), as a PDF viewer shows them. Every one was checked on screen in the PDF itself. LangChain's PyPDFLoader stores 0-based `page` metadata, so subtract 1 when comparing.
 
-For AAMI and Cover-More the printed page numbers match. NRMA prints "Page X of 35" while the file has 36 pages, so go by the PDF page number, not the printed one.
+In all three files used here, the printed page numbers match the PDF page numbers.
 
 ## How to use it
 

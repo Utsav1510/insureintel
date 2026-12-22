@@ -1,16 +1,18 @@
 # InsureIntel AI: retrieval evaluation
 
-Baseline run 2026-12-22 (commit e73b0b7), reranked run 2026-12-22 (commit 1f66db2), filtered run 2026-12-22 (commit 8ca1cef).
+InsureIntel AI answers questions about insurance documents and shows the pages it used. This report measures how often it finds the right page, and what improved it. All three runs were made on 2026-12-22.
 
 ## Result
 
-Adding a cross-encoder reranker put the right page in the top 3 chunks for 26 of 32 questions, up from 20. The gain in the top 3 comes from questions whose answer sits in a table.
+The app splits each document into short pieces of text, called chunks, and gives the best 3 to a language model. Adding a reranker, a second model that re-sorts the search results, put the right page in the top 3 chunks for 26 of 32 questions, up from 20. The gain in the top 3 comes from questions whose answer sits in a table.
 
 Tables were the weak spot before, probably because reading a PDF turns a table into a run of plain text that the first search matches poorly. The reranker reads the question and each chunk together, which likely explains the gain.
 
 The app also gives up less often on questions it could answer: 8 of 96 answers, down from 22. The cost is slower retrieval, by about 0.15 seconds a question.
 
-Searching only the right insurer's document raised the top 3 to 28 of 32. That gain comes from normal questions. The app also said it didn't know in all 12 answers to questions the documents don't answer, up from 9. Some answers are still wrong.
+The last setup also searches only the right insurer's document, which assumes the user picks the right policy, and labels worked examples for the model. It raised the top 3 to 28 of 32. That gain comes from normal questions. The app also said it didn't know in all 12 answers to questions the documents don't answer, up from 9. Some answers are still wrong.
+
+**What this does not show.** Whether answers are correct was not scored. "Faithful" below means that an answer is supported by the text the model was given, which is not the same. The answers came from Llama 3.2 3B on a laptop. The live demo uses a different model, gpt-oss-120b, and searches one uploaded PDF at a time, so the answer figures do not describe the demo.
 
 ## How the app works
 
@@ -38,7 +40,7 @@ Searching only the right insurer's document raised the top 3 to 28 of 32. That g
 
 Before is the app as it was. The last column has the reranker, the insurer filter and the worked-example labels all on.
 
-| Metric | Before | Reranker | Reranker + filter |
+| Metric | Before | Reranker | Reranker + filter + labels |
 |---|---|---|---|
 | Hit rate @3, all | 62.5% (20/32) | 81.3% (26/32) | 87.5% (28/32) |
 | Hit rate @5, all | 71.9% (23/32) | 87.5% (28/32) | 90.6% (29/32) |
@@ -65,9 +67,11 @@ The reranked run retrieves 20 chunks, scores them with cross-encoder/ms-marco-Mi
 
 In the filtered run, each question searches only the document it was written for. That stands for a user who picks the right policy in the dropdown.
 
-## Did aami-12 and nrma-10 improve?
+## Two hard questions, tested again
 
-Each question was answered 10 more times with each change on its own. All runs used the reranker. The table counts correct answers.
+Every question has a short id. Two that the reranker alone got wrong were tried again: **aami-12** ("What is the dollar amount of the standard excess?", which the AAMI document doesn't say) and **nrma-10** ("What does the Safety net benefit pay and who gets it?").
+
+Each was answered 10 more times with the filter, the labels, both and neither. All runs used the reranker. The table counts correct answers.
 
 | Setting | aami-12 | nrma-10 |
 |---|---|---|
@@ -88,9 +92,9 @@ Each question was answered 10 more times with each change on its own. All runs u
 
 **File names did not match.** The question file and the PDFs on disk use different names. The script maps one to the other, and no files were renamed.
 
-**The first faithfulness judge was unreliable.** Faithfulness asks whether an answer is supported by the chunks it was given. The first version, using the local Llama model, accepted only 13 of 32 answers known to be correct. The prompt was rewritten, and an exact check was added that every figure in the answer appears in the source text. On answers with a known verdict, the final version accepted 32 of 32 correct ones. It rejected 27 of 29 with changed figures and 28 of 32 taken from another policy.
+**The first faithfulness judge was unreliable.** Faithfulness asks whether an answer is supported by the chunks it was given. The first version, using the local Llama model, rejected too many answers known to be correct. The prompt was rewritten, and an exact check was added that every figure in the answer appears in the source text. On answers with a known verdict, the final version accepted 32 of 32 correct ones. It rejected 27 of 29 with changed figures and 28 of 32 taken from another policy.
 
-**The judge was still too lenient on real answers.** Claude read every answer it passed and rejected the ones listed at the end of this report. That is why there are two faithfulness figures. Quote the one after manual review.
+**The judge was still too lenient on real answers.** Claude, an AI assistant, read every answer it passed and rejected the ones listed at the end of this report. That is why there are two faithfulness figures. Quote the one after manual review.
 
 **One phrase was missed.** After the first two runs, the check for "I don't know" answers turned out to miss "I don't have information". It was fixed, and both runs were rescored from their saved answers. Two reranked answers changed and no baseline answers did.
 
@@ -110,7 +114,7 @@ Each question was answered 10 more times with each change on its own. All runs u
 
 **Hits are counted strictly.** Some answers also appear on pages that aren't labelled, and those chunks count as misses.
 
-**The manual review is one reader's judgement.** It was done by Claude, not by an insurance expert.
+**The manual review was done by an AI.** Claude read the answers. No person or insurance expert checked its judgements.
 
 ## Rank of the first correct chunk, by question
 

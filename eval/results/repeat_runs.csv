@@ -1,0 +1,81 @@
+setting,id,answer_number,correct
+Reranker only,aami-12,1,no
+Reranker only,aami-12,2,no
+Reranker only,aami-12,3,no
+Reranker only,aami-12,4,no
+Reranker only,aami-12,5,no
+Reranker only,aami-12,6,no
+Reranker only,aami-12,7,no
+Reranker only,aami-12,8,no
+Reranker only,aami-12,9,no
+Reranker only,aami-12,10,no
+Reranker only,nrma-10,1,no
+Reranker only,nrma-10,2,no
+Reranker only,nrma-10,3,no
+Reranker only,nrma-10,4,no
+Reranker only,nrma-10,5,no
+Reranker only,nrma-10,6,no
+Reranker only,nrma-10,7,no
+Reranker only,nrma-10,8,no
+Reranker only,nrma-10,9,no
+Reranker only,nrma-10,10,no
+With the insurer filter,aami-12,1,yes
+With the insurer filter,aami-12,2,yes
+With the insurer filter,aami-12,3,yes
+With the insurer filter,aami-12,4,yes
+With the insurer filter,aami-12,5,yes
+With the insurer filter,aami-12,6,yes
+With the insurer filter,aami-12,7,yes
+With the insurer filter,aami-12,8,yes
+With the insurer filter,aami-12,9,yes
+With the insurer filter,aami-12,10,yes
+With the insurer filter,nrma-10,1,no
+With the insurer filter,nrma-10,2,no
+With the insurer filter,nrma-10,3,no
+With the insurer filter,nrma-10,4,no
+With the insurer filter,nrma-10,5,no
+With the insurer filter,nrma-10,6,no
+With the insurer filter,nrma-10,7,no
+With the insurer filter,nrma-10,8,no
+With the insurer filter,nrma-10,9,no
+With the insurer filter,nrma-10,10,no
+With example labels,aami-12,1,no
+With example labels,aami-12,2,no
+With example labels,aami-12,3,no
+With example labels,aami-12,4,no
+With example labels,aami-12,5,no
+With example labels,aami-12,6,no
+With example labels,aami-12,7,no
+With example labels,aami-12,8,no
+With example labels,aami-12,9,no
+With example labels,aami-12,10,no
+With example labels,nrma-10,1,no
+With example labels,nrma-10,2,no
+With example labels,nrma-10,3,no
+With example labels,nrma-10,4,no
+With example labels,nrma-10,5,no
+With example labels,nrma-10,6,no
+With example labels,nrma-10,7,no
+With example labels,nrma-10,8,no
+With example labels,nrma-10,9,no
+With example labels,nrma-10,10,no
+With both,aami-12,1,yes
+With both,aami-12,2,yes
+With both,aami-12,3,yes
+With both,aami-12,4,yes
+With both,aami-12,5,yes
+With both,aami-12,6,yes
+With both,aami-12,7,yes
+With both,aami-12,8,yes
+With both,aami-12,9,yes
+With both,aami-12,10,yes
+With both,nrma-10,1,no
+With both,nrma-10,2,no
+With both,nrma-10,3,no
+With both,nrma-10,4,no
+With both,nrma-10,5,no
+With both,nrma-10,6,no
+With both,nrma-10,7,no
+With both,nrma-10,8,no
+With both,nrma-10,9,no
+With both,nrma-10,10,no

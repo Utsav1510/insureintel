@@ -1,4 +1,4 @@
-from eval.make_report import reviewed_faithful, to_markdown
+from eval.make_report import correct_answers, reviewed_faithful, to_markdown
 
 
 def test_manual_review_lowers_only_its_own_run():
@@ -20,3 +20,14 @@ def test_markdown_has_the_same_text_as_the_report_blocks():
     assert to_markdown(blocks) == (
         "# Report\n\n**Small.** A & B\n\n| Id | Value |\n|---|---|\n| a\\|b | 1 |\n"
     )
+
+
+def test_repeat_runs_are_counted_per_setting_and_question():
+    repeats = [
+        {"setting": "a", "id": "q1", "correct": "yes"},
+        {"setting": "a", "id": "q1", "correct": "no"},
+        {"setting": "b", "id": "q1", "correct": "yes"},
+        {"setting": "a", "id": "q2", "correct": "yes"},
+    ]
+
+    assert correct_answers(repeats, "a", "q1") == "1 of 2"
