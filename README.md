@@ -2,7 +2,7 @@
 
 Ask questions about insurance and finance PDFs, and check each answer against the source pages it came from.
 
-- **Live demo:** https://insureintel-ai-utsav1510.streamlit.app
+- **Live demo:** https://insureintel-utsav.streamlit.app
 - **Evaluation report:** [PDF](eval/results/report.pdf) or [Markdown](eval/results/REPORT.md)
 
 ## Evaluation results
