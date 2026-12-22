@@ -22,6 +22,8 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 
 from eval.compare import percent, rows
 
+RUN_NAMES = ["Before", "Reranker", "Reranker + filter"]
+
 STYLES = getSampleStyleSheet()
 BODY = ParagraphStyle("Body", parent=STYLES["BodyText"], fontSize=10, leading=14, spaceAfter=6)
 CELL = ParagraphStyle("Cell", parent=BODY, fontSize=8.5, leading=11, spaceAfter=0)
@@ -101,7 +103,9 @@ def to_markdown(blocks: list[tuple]) -> str:
     return "\n\n".join(parts) + "\n"
 
 
-def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
+def build_report(
+    before: dict, after: dict, filtered: dict, review: list[dict]
+) -> list[tuple]:
     def heading(content: str) -> tuple:
         return ("heading", content)
 
@@ -113,6 +117,7 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
 
     old = metric_rows(before, "baseline", review)
     new = metric_rows(after, "reranked", review)
+    best = metric_rows(filtered, "reranked_filtered", review)
     config = before["config"]
     judge = before["summary"]["judge_check"]
 
@@ -125,7 +130,8 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
         ("title", "InsureIntel AI: retrieval evaluation"),
         text(
             f"Baseline run {before['run_at'][:10]} (commit {before['git_commit']}), "
-            f"reranked run {after['run_at'][:10]} (commit {after['git_commit']})."
+            f"reranked run {after['run_at'][:10]} (commit {after['git_commit']}), "
+            f"filtered run {filtered['run_at'][:10]} (commit {filtered['git_commit']})."
         ),
         heading("Result"),
         text(
@@ -142,9 +148,15 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
         text(
             "The app also gives up less often on questions it could answer: "
             f"{after['summary']['answers']['answerable_refused']['count']} of 96 answers, down "
-            f"from {before['summary']['answers']['answerable_refused']['count']}. It did not "
-            "get better at questions the documents don't answer, and some answers are still "
-            "wrong. The cost is slower retrieval, by about 0.15 seconds a question."
+            f"from {before['summary']['answers']['answerable_refused']['count']}. The "
+            "cost is slower retrieval, by about 0.15 seconds a question."
+        ),
+        text(
+            "Searching only the right insurer's document raised the top 3 to "
+            f"{filtered['summary']['retrieval']['all']['hits_at_3']} of 32. That gain comes "
+            "from normal questions. The app also said it didn't know in all "
+            f"{filtered['summary']['answers']['unanswerable_handled']['count']} answers to "
+            "questions the documents don't answer, up from 9. Some answers are still wrong."
         ),
         heading("How the app works"),
         text(
@@ -177,16 +189,30 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
             "is set to true. With it off, retrieval returned the same chunks as before."
         ),
         text(
+            "<b>An insurer filter</b> stores the insurer with each chunk, and can limit the "
+            "search to one insurer. The Streamlit app shows it as a policy dropdown and the "
+            "API as an optional parameter. It is off unless INSURER_FILTER_ENABLED is true."
+        ),
+        text(
+            "<b>Worked-example labels</b> mark chunks that hold a made-up claim, and tell the "
+            "model that examples are not policy terms. They are off unless "
+            "EXAMPLE_LABELS_ENABLED is true. Documents indexed before the filter and labels were "
+            "added need indexing again."
+        ),
+        text(
             "<b>Small supporting changes.</b> The storage and search code can now point at "
             "another database, and answering is its own function. The defaults are unchanged."
         ),
         ("page break",),
-        heading("Before and after the reranker"),
-        text("The Before column is the baseline: the app as it was."),
+        heading("Results"),
+        text(
+            "Before is the app as it was. The last column has the reranker, the insurer filter "
+            "and the worked-example labels all on."
+        ),
         table(
-            ["Metric", "Before", "After"],
-            [[k, old[k], new[k]] for k in old],
-            [86, 42, 42],
+            ["Metric", *RUN_NAMES],
+            [[k, old[k], new[k], best[k]] for k in old],
+            [68, 34, 34, 34],
         ),
         heading("How it was measured"),
         text(
@@ -205,7 +231,39 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
             "The reranked run retrieves 20 chunks, scores them with "
             f"{after['config']['reranker']} and keeps the best 3."
         ),
-        ("page break",),
+        text(
+            "In the filtered run, each question searches only the document it was written for. "
+            "That stands for a user who picks the right policy in the dropdown."
+        ),
+        heading("Did aami-12 and nrma-10 improve?"),
+        text(
+            "Each question was answered 10 more times with each change on its own. All runs "
+            "used the reranker. The table counts correct answers."
+        ),
+        table(
+            ["Setting", "aami-12", "nrma-10"],
+            [
+                ["Reranker only", "0 of 10", "0 of 10"],
+                ["With the insurer filter", "10 of 10", "0 of 10"],
+                ["With example labels", "0 of 10", "0 of 10"],
+                ["With both", "10 of 10", "0 of 10"],
+            ],
+            [70, 50, 50],
+        ),
+        text(
+            "<b>aami-12 is fixed by the filter.</b> It asks for a dollar amount the AAMI "
+            "document doesn't give. The app used to take one from another insurer's example. "
+            "With only AAMI chunks, it says the amount isn't given."
+        ),
+        text(
+            "<b>nrma-10 is not fixed.</b> The page with the real limit is still not in the top "
+            "20, even with the filter. The model gets a worked example instead and gives its "
+            "amount as the limit, although the chunk is labelled as an example."
+        ),
+        text(
+            "<b>The example labels did not help on either question.</b> The small model "
+            "repeats the label and then uses the amount anyway."
+        ),
         heading("Problems met and how they were handled"),
         text(
             "<b>The NRMA PDF could not be opened.</b> It is encrypted, and the PDF reader "
@@ -235,28 +293,26 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
             "there are two faithfulness figures. Quote the one after manual review."
         ),
         text(
-            "<b>One phrase was missed.</b> After both runs, the check for \"I don't know\" "
+            "<b>One phrase was missed.</b> After the first two runs, the check for \"I don't know\" "
             "answers turned out to miss \"I don't have information\". It was fixed, and both "
             "runs were rescored from their saved answers. Two reranked answers changed and no "
             "baseline answers did."
         ),
         text(
             "<b>There were no automated tests.</b> The older test files are scripts that print "
-            "output. They were run before and after the changes and retrieved the same chunks. "
+            "output. They were run before and after adding the reranker and retrieved the same chunks. "
             "Automated tests were added for the new code."
         ),
         heading("What is still wrong"),
         text(
-            "<b>Chunks from the wrong insurer.</b> This is the main problem left. The search "
-            "has no insurer filter, so similar wording in another policy can win. Asked about "
-            "AAMI's cooling-off period, the reranked app was given only NRMA and Cover-More "
-            "chunks and could not answer. Filtering the search by insurer is the suggested "
-            "next step."
+            "<b>Chunks from the wrong insurer, unless a policy is picked.</b> The filter fixes "
+            "this only when it is switched on and the user picks a policy. With All, similar "
+            "wording in another policy can still win."
         ),
         text(
-            "<b>Worked examples read as policy terms.</b> The AAMI document gives no dollar "
-            "amount for the standard excess. The app gave one in all 3 answers in both runs, "
-            "taken from claim examples in other insurers' documents."
+            "<b>Worked examples read as policy terms.</b> In the filtered run this still "
+            "happened in all 3 answers to nrma-08 and to nrma-10. Leaving example chunks out of "
+            "the search is the suggested next step."
         ),
         text(
             "<b>Mistakes with the right text in hand.</b> The small model sometimes misreads "
@@ -283,12 +339,14 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
             "means the model never saw a labelled page."
         ),
         table(
-            ["Id", "Type", "Question", "Before", "After"],
+            ["Id", "Type", "Question", *RUN_NAMES],
             [
-                [b["id"], b["type"], b["question"], rank(b), rank(a)]
-                for b, a in zip(before["results"], after["results"], strict=True)
+                [b["id"], b["type"], b["question"], rank(b), rank(a), rank(f)]
+                for b, a, f in zip(
+                    before["results"], after["results"], filtered["results"], strict=True
+                )
             ],
-            [18, 22, 86, 22, 22],
+            [16, 20, 71, 21, 21, 21],
         ),
         ("page break",),
         heading("Answers the automatic check passed but the manual review did not"),
@@ -298,7 +356,7 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
                 [r["run"], r["id"], f"{r['answer_number']} of 3", r["why_it_is_not_supported"]]
                 for r in review
             ],
-            [22, 20, 18, 110],
+            [32, 18, 16, 104],
         ),
     ]
 
@@ -306,11 +364,12 @@ def build_report(before: dict, after: dict, review: list[dict]) -> list[tuple]:
 def main() -> None:
     before = json.loads((RESULTS_DIR / "baseline.json").read_text())
     after = json.loads((RESULTS_DIR / "reranked.json").read_text())
+    filtered = json.loads((RESULTS_DIR / "reranked_filtered.json").read_text())
 
     with open(RESULTS_DIR / "manual_review.csv", newline="") as file:
         review = list(csv.DictReader(file))
 
-    report = build_report(before, after, review)
+    report = build_report(before, after, filtered, review)
     (RESULTS_DIR / "REPORT.md").write_text(to_markdown(report))
 
     output = RESULTS_DIR / "report.pdf"

@@ -9,6 +9,8 @@ The full answers and chunk text go to eval/debug/, which git ignores.
 
     uv run python eval/run_eval.py --output eval/results/baseline.json
     uv run python eval/run_eval.py --reranker --output eval/results/reranked.json
+    uv run python eval/run_eval.py --reranker --insurer-filter --example-labels \\
+        --output eval/results/reranked_filtered.json
 """
 
 import argparse
@@ -34,7 +36,7 @@ from backend.app.ingestion.pdf_loader import load_pdf_text
 from backend.app.ingestion.text_chunker import chunk_pdf_pages
 from backend.app.rag.llm import get_local_llm
 from backend.app.rag.rag_pipeline import build_context, generate_answer
-from backend.app.config import reranker_enabled
+from backend.app.config import insurer_filter_enabled, reranker_enabled
 from backend.app.rag.reranker import RERANKER_MODEL, get_reranker
 from backend.app.rag.retriever import retrieve_relevant_chunks
 from backend.app.rag.vector_store import build_vector_store
@@ -359,9 +361,14 @@ PUBLISHED_ANSWER_FIELDS = (
 )
 
 
-def score_chunks(question: str, chunks: list[dict], vector_store) -> None:
+def score_chunks(
+    question: str, chunks: list[dict], vector_store, insurer: str | None = None
+) -> None:
     """Add each chunk's vector distance, and its reranker score if reranking is on."""
-    found = vector_store.similarity_search_with_score(question, k=len(chunks))
+    options = (
+        {"filter": {"insurer": insurer}} if insurer and insurer_filter_enabled() else {}
+    )
+    found = vector_store.similarity_search_with_score(question, k=len(chunks), **options)
     distances = {chunk_id(doc.metadata): float(score) for doc, score in found}
 
     for chunk in chunks:
@@ -422,6 +429,7 @@ def git_commit() -> str:
 
 def index_pdfs(persist_directory: str) -> tuple:
     pages_by_file = {}
+    insurers = {}
     chunks = []
 
     for name, file_on_disk in PDF_FILES.items():
@@ -431,7 +439,9 @@ def index_pdfs(persist_directory: str) -> tuple:
             page["source_file"] = name
 
         pages_by_file[name] = pages
-        chunks.extend(chunk_pdf_pages(pages))
+        file_chunks = chunk_pdf_pages(pages)
+        insurers[name] = file_chunks[0]["insurer"]
+        chunks.extend(file_chunks)
 
     vector_store = build_vector_store(chunks, persist_directory=persist_directory)
     stored = len(vector_store.get(include=[])["ids"])
@@ -439,17 +449,19 @@ def index_pdfs(persist_directory: str) -> tuple:
     if stored != len(chunks):
         raise RuntimeError(f"Expected {len(chunks)} chunks in a fresh store, got {stored}")
 
-    return vector_store, pages_by_file, stored
+    return vector_store, pages_by_file, insurers, stored
 
 
-def evaluate_question(question: dict, vector_store, judge, answer_runs: int) -> dict:
+def evaluate_question(
+    question: dict, vector_store, judge, answer_runs: int, insurer: str | None = None
+) -> dict:
     started = time.perf_counter()
     chunks = retrieve_relevant_chunks(
-        question["question"], k=RETRIEVE_K, vector_store=vector_store
+        question["question"], k=RETRIEVE_K, vector_store=vector_store, insurer=insurer
     )
     retrieval_seconds = time.perf_counter() - started
 
-    score_chunks(question["question"], chunks, vector_store)
+    score_chunks(question["question"], chunks, vector_store, insurer)
     answer_chunks = chunks[:ANSWER_K]
     context = build_context(answer_chunks)
     answers = []
@@ -506,22 +518,41 @@ def main() -> None:
     parser.add_argument(
         "--reranker", action="store_true", help="turn on the cross-encoder reranker"
     )
+    parser.add_argument(
+        "--insurer-filter",
+        action="store_true",
+        help="search only the insurer whose PDF the question is about",
+    )
+    parser.add_argument(
+        "--example-labels",
+        action="store_true",
+        help="mark worked examples and tell the LLM they are not policy terms",
+    )
     args = parser.parse_args()
 
-    os.environ["RERANKER_ENABLED"] = "true" if args.reranker else "false"
+    for name, on in (
+        ("RERANKER_ENABLED", args.reranker),
+        ("INSURER_FILTER_ENABLED", args.insurer_filter),
+        ("EXAMPLE_LABELS_ENABLED", args.example_labels),
+    ):
+        os.environ[name] = "true" if on else "false"
 
     questions = load_questions(EVAL_DIR / "questions.csv")
     judge = get_judge()
 
     with tempfile.TemporaryDirectory(prefix="insureintel-eval-") as directory:
-        vector_store, pages_by_file, chunk_count = index_pdfs(directory)
+        vector_store, pages_by_file, insurers, chunk_count = index_pdfs(directory)
         # Load models before timing anything.
         retrieve_relevant_chunks("warm up", k=RETRIEVE_K, vector_store=vector_store)
 
         results = []
 
         for number, question in enumerate(questions, start=1):
-            result = evaluate_question(question, vector_store, judge, args.answer_runs)
+            # The filter does nothing unless --insurer-filter switched it on.
+            insurer = insurers[question["pdf_file"]]
+            result = evaluate_question(
+                question, vector_store, judge, args.answer_runs, insurer
+            )
             results.append(result)
             print(
                 f"[{number}/{len(questions)}] {result['id']}: "
@@ -541,6 +572,8 @@ def main() -> None:
             "chunks_indexed": chunk_count,
             "llm": get_local_llm().model,
             "reranker": RERANKER_MODEL if args.reranker else None,
+            "insurer_filter": args.insurer_filter,
+            "example_labels": args.example_labels,
             "answer_k": ANSWER_K,
             "retrieve_k": RETRIEVE_K,
             "answer_runs": args.answer_runs,

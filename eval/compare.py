@@ -1,5 +1,5 @@
 """
-Print a markdown table comparing two result files.
+Print a markdown table comparing two or more result files.
 
     uv run python eval/compare.py eval/results/baseline.json eval/results/reranked.json
 """
@@ -38,13 +38,18 @@ def rows(summary: dict) -> dict[str, str]:
     return table
 
 
-def compare(before: dict, after: dict) -> str:
-    old, new = rows(before["summary"]), rows(after["summary"])
-    lines = ["| Metric | Before | After |", "|---|---|---|"]
-    lines += [f"| {metric} | {old[metric]} | {new[metric]} |" for metric in old]
+def compare(*results: dict, names: tuple[str, ...] = ("Before", "After")) -> str:
+    columns = [rows(result["summary"]) for result in results]
+    lines = [f"| Metric | {' | '.join(names)} |", "|---" * (len(names) + 1) + "|"]
+    lines += [
+        f"| {metric} | {' | '.join(column[metric] for column in columns)} |"
+        for metric in columns[0]
+    ]
 
     return "\n".join(lines)
 
 
 if __name__ == "__main__":
-    print(compare(*(json.loads(Path(path).read_text()) for path in sys.argv[1:3])))
+    paths = [Path(path) for path in sys.argv[1:]]
+    results = [json.loads(path.read_text()) for path in paths]
+    print(compare(*results, names=tuple(path.stem for path in paths)))

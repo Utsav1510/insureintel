@@ -18,6 +18,8 @@ def create_documents_from_chunks(chunks: list[dict]) -> list[Document]:
                     "source_file": chunk["source_file"],
                     "page_number": chunk["page_number"],
                     "chunk_index": chunk["chunk_index"],
+                    "insurer": chunk["insurer"],
+                    "is_example": chunk["is_example"],
                 },
             )
         )

@@ -10,6 +10,18 @@ sys.path.append(str(PROJECT_ROOT))
 from backend.app.rag.index_documents import index_pdf_document
 
 BACKEND_URL = "http://127.0.0.1:8000"
+ALL_POLICIES = "All"
+
+
+def get_insurer_filter() -> dict:
+    """Ask the backend whether the insurer filter is on, and what it can filter by."""
+    try:
+        response = requests.get(f"{BACKEND_URL}/insurers", timeout=10)
+        response.raise_for_status()
+        return response.json()
+    except requests.exceptions.RequestException:
+        return {"enabled": False, "insurers": []}
+
 
 st.set_page_config(
     page_title="InsureIntel AI",
@@ -51,6 +63,16 @@ with left_col:
     st.header("Document Q&A")
     st.info("Ask questions over insurance policies and finance documents.")
 
+    insurer_filter = get_insurer_filter()
+    selected_insurer = ALL_POLICIES
+
+    if insurer_filter["enabled"]:
+        selected_insurer = st.selectbox(
+            "Policy",
+            [ALL_POLICIES, *insurer_filter["insurers"]],
+            help="Documents indexed before this filter was added need indexing again.",
+        )
+
     user_question = st.text_input(
         "Ask a question",
         placeholder="Example: What is this document about?",
@@ -67,13 +89,18 @@ with left_col:
             st.warning("Please enter a question first.")
         else:
             try:
+                payload = {
+                    "question": user_question,
+                    "simple_mode": simple_mode,
+                }
+
+                if selected_insurer != ALL_POLICIES:
+                    payload["insurer"] = selected_insurer
+
                 with st.spinner("Thinking..."):
                     response = requests.post(
                         f"{BACKEND_URL}/ask",
-                        json={
-                            "question": user_question,
-                            "simple_mode": simple_mode,
-                        },
+                        json=payload,
                         timeout=120,
                     )
 

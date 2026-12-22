@@ -34,3 +34,15 @@ reranked,nrma-10,2,"Gives $75,000 from a worked example as the benefit limit"
 reranked,nrma-10,3,"Gives $75,000 from a worked example as the benefit limit"
 reranked,cm-05,2,Says the Basic Plan offers Annual Multi-Trip
 reranked,cm-07,1,Says Comprehensive includes the Business Pack
+reranked_filtered,aami-10,2,"Says cover applies if the policy began the same day as the event, which is not in the text"
+reranked_filtered,nrma-08,1,Gives a weekly amount from a worked example as the temporary accommodation cover
+reranked_filtered,nrma-08,2,Gives a weekly amount from a worked example as the temporary accommodation cover
+reranked_filtered,nrma-08,3,Gives a weekly amount from a worked example as the temporary accommodation cover
+reranked_filtered,nrma-09,2,Adds a storage condition that belongs to another benefit
+reranked_filtered,nrma-09,3,Adds a storage condition that belongs to another benefit
+reranked_filtered,nrma-10,1,"Gives $75,000 from a worked example as the benefit limit"
+reranked_filtered,nrma-10,2,"Gives $75,000 from a worked example as the benefit limit"
+reranked_filtered,nrma-10,3,"Gives $75,000 from a worked example as the benefit limit"
+reranked_filtered,cm-04,3,Says the Basic Plan covers rental vehicle excess
+reranked_filtered,cm-05,2,Says the Basic Plan offers Annual Multi-Trip
+reranked_filtered,cm-06,1,"Gives $5,000 as the liability limit instead of the amounts in the table"
